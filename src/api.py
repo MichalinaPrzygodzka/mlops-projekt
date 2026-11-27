@@ -1,23 +1,41 @@
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+import mlflow
 import mlflow.sklearn
 import numpy as np
+import skops.io
+import yaml
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-MLFLOW_URI = "http://127.0.0.1:5000"
-NAZWA_MODELU = "breast_cancer"
-ALIAS_MODELU = "champion"
-LICZBA_CECH = 30
+# Sciezka do pliku konfiguracyjnego w katalogu glownym projektu
+SCIEZKA_KONFIGURACJI = Path(__file__).resolve().parent.parent / "config.yaml"
+with open(SCIEZKA_KONFIGURACJI, encoding="utf-8") as plik:
+    KONFIGURACJA = yaml.safe_load(plik)
+
+# Zmienna srodowiskowa ma pierwszenstwo przed wartoscia z pliku
+MLFLOW_URI = os.getenv("MLFLOW_URI", KONFIGURACJA["mlflow"]["tracking_uri"])
+NAZWA_MODELU = KONFIGURACJA["model"]["nazwa"]
+ALIAS_MODELU = KONFIGURACJA["model"]["alias"]
+LICZBA_CECH = KONFIGURACJA["model"]["liczba_cech"]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ładowanie modelu przy starcie aplikacji i sprzątanie przy zamknięciu."""
     mlflow.set_tracking_uri(MLFLOW_URI)
-    app.state.model = mlflow.sklearn.load_model(
-        f"models:/{NAZWA_MODELU}@{ALIAS_MODELU}"
-    )
+    model_uri = f"models:/{NAZWA_MODELU}@{ALIAS_MODELU}"
+    local_dir = Path(mlflow.artifacts.download_artifacts(artifact_uri=model_uri))
+    skops_files = list(local_dir.rglob("*.skops"))
+    if skops_files:
+        app.state.model = skops.io.load(
+            skops_files[0],
+            trusted=["sklearn.tree._tree.Tree"],
+        )
+    else:
+        app.state.model = mlflow.sklearn.load_model(model_uri)
     yield
     app.state.model = None
 
