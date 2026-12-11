@@ -21,13 +21,15 @@ services:
 
   api:
     build: .
-    image: projekt-api:0.2
+    image: michalina7/projekt-api:latest
     ports:
       - "8000:8000"
     environment:
       MLFLOW_URI: http://mlflow:5000
     depends_on:
       mlflow:
+        condition: service_healthy
+      db:
         condition: service_healthy
 
   db:
