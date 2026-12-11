@@ -3,3 +3,8 @@ ruff
 pytest
 httpx
 mlflow==3.14.0
+optuna
+fastapi
+pyyaml
+skops
+psycopg2-binary==2.9.10
