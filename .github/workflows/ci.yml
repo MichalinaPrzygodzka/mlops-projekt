@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+    branches: [master, develop]
+
+# Ograniczenie uprawnien tokenu do odczytu zawartosci repozytorium
+permissions:
+  contents: read
+
+jobs:
+  jakosc-kodu:
+    name: Lint i testy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie kodu repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja interpretera Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalacja zaleznosci
+        run: pip install -r requirements-ci.txt
+
+      - name: Analiza statyczna kodu
+        run: make lint
+
+      - name: Testy jednostkowe
+        run: make test
