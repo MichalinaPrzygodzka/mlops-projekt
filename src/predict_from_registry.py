@@ -1,7 +1,7 @@
 import mlflow
 import mlflow.sklearn
-from sklearn.datasets import load_breast_cancer
 from mlflow import MlflowClient
+from sklearn.datasets import load_breast_cancer
 
 client = MlflowClient(tracking_uri="http://127.0.0.1:5000")
 client.set_registered_model_alias(
