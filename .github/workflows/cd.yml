@@ -1,0 +1,34 @@
+name: CD
+
+# Przeplyw uruchamia sie po scaleniu zmian do galezi glownej
+# oraz po wyslaniu etykiety wersji zgodnej z wzorcem v1.2.3.
+on:
+  push:
+    branches: [master]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publikacja-obrazu:
+    name: Budowa, skan i publikacja obrazu
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie kodu repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja srodowiska budowania Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Budowa obrazu do skanowania
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: projekt-api:do-skanowania
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
